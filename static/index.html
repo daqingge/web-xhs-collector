@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>小红书评论采集与分析</title>
+    <link rel="stylesheet" href="/styles.css?v=20260212d" />
+  </head>
+  <body>
+    <main class="layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <h1>XHS 情报台</h1>
+          <p>小红书评论采集与分析</p>
+        </div>
+
+        <nav class="menu" id="sideMenu">
+          <div class="menu-group" data-group="collect">
+            <button class="menu-l1" data-group-toggle="collect" aria-expanded="true">
+              <span>数据采集</span>
+              <span class="menu-arrow">▾</span>
+            </button>
+            <div class="menu-children">
+              <button class="menu-l2 active" data-target="sectionCollect" data-step="collect">关键词采集</button>
+              <button class="menu-l2" data-target="sectionHistory" data-step="history">历史任务管理</button>
+            </div>
+          </div>
+          <div class="menu-group" data-group="analysis">
+            <button class="menu-l1" data-group-toggle="analysis" aria-expanded="true">
+              <span>分析结果</span>
+              <span class="menu-arrow">▾</span>
+            </button>
+            <div class="menu-children">
+              <button class="menu-l2" data-target="sectionReport" data-step="report">报告总览</button>
+              <button class="menu-l2" data-target="sectionPosts" data-step="posts">帖子明细</button>
+            </div>
+          </div>
+          <div class="menu-group" data-group="qa">
+            <button class="menu-l1" data-group-toggle="qa" aria-expanded="true">
+              <span>智能问答</span>
+              <span class="menu-arrow">▾</span>
+            </button>
+            <div class="menu-children">
+              <button class="menu-l2" data-target="sectionQA" data-step="qa">对话问答</button>
+            </div>
+          </div>
+        </nav>
+      </aside>
+
+      <section class="content">
+        <section id="sectionCollect" class="panel">
+          <div class="panel-head">
+            <h2>关键词采集</h2>
+            <span class="head-tag">Step 1</span>
+          </div>
+          <p class="muted">输入关键词和帖子数量，系统会搜索帖子并抓取评论（包含子评论）后生成报告。</p>
+
+          <div class="form-row">
+            <label for="keyword">关键词</label>
+            <input id="keyword" type="text" placeholder="例如：重庆火锅" />
+          </div>
+
+          <div class="form-row">
+            <label for="postLimit">帖子数</label>
+            <input id="postLimit" type="number" min="1" max="50" value="20" />
+          </div>
+
+          <button id="collectBtn">开始采集并分析</button>
+          <p id="status" class="status"></p>
+        </section>
+
+        <section id="sectionReport" class="panel">
+          <div class="panel-head">
+            <h2 class="gradient-text">分析报告</h2>
+            <span class="head-tag">Step 2</span>
+          </div>
+          <p id="aiBadge" class="muted"></p>
+          <div id="summary" class="summaryEl"></div>
+          <div id="insights" class="insightsEl"></div>
+          <div id="keywords" class="keywordsEl"></div>
+        </section>
+
+        <section id="sectionPosts" class="panel">
+          <div class="panel-head">
+            <h2>帖子明细</h2>
+          </div>
+          <table id="postTable">
+            <thead>
+              <tr>
+                <th>标题</th>
+                <th>作者</th>
+                <th>点赞</th>
+                <th>评论</th>
+                <th>收藏</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </section>
+
+        <section id="sectionQA" class="panel">
+          <div class="panel-head">
+            <h2>对话问答</h2>
+            <span class="head-tag">Step 3</span>
+          </div>
+          <p class="muted">围绕当前采集结果继续追问，例如“大家更关注价格还是口味？”</p>
+          <div class="chat-row">
+            <input id="question" type="text" placeholder="请输入问题" />
+            <button id="askBtn">提问</button>
+          </div>
+          <pre id="answer" class="answer"></pre>
+        </section>
+
+        <section id="sectionHistory" class="panel">
+          <div class="history-head">
+            <h2 class="gradient-text">历史任务</h2>
+            <div class="history-actions">
+              <button id="refreshHistoryBtn" class="secondary">刷新</button>
+              <button id="clearHistoryBtn" class="danger-btn">清空全部</button>
+            </div>
+          </div>
+          <table id="historyTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>关键词</th>
+                <th>帖子数</th>
+                <th>状态</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </section>
+      </section>
+    </main>
+
+    <script src="/app.js?v=20260212e"></script>
+  </body>
+</html>
