@@ -62,7 +62,7 @@ python3 reanalyze_history.py
 ```
 
 ### 历史数据删除
-- 前端“历史任务”支持单条删除和“清空全部”。
+- 前端"历史任务"支持单条删除和"清空全部"。
 - 也可通过 API 调用：
   - `DELETE /api/jobs/{id}` 删除单条任务及其帖子/评论
   - `DELETE /api/jobs` 清空全部历史任务、帖子、评论
