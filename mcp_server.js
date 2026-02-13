@@ -4,13 +4,16 @@
  * xiaohongshu-mcp-server 启动脚本
  *
  * 功能：
- * 1. 使用本地 MCP 二进制文件
- * 2. 启动并等待 MCP server 就绪
+ * 1. 支持多平台 (darwin-arm64, linux-amd64)
+ * 2. 自动检测平台并选择对应二进制
  * 3. 支持登录功能（--login 参数）
+ * 4. 支持 token 目录配置
  */
 
 const { spawn } = require('child_process');
+const fs = require('fs');
 const http = require('http');
+const os = require('os');
 const path = require('path');
 
 const MCP_PORT = process.env.MCP_PORT || 18060;
@@ -18,15 +21,44 @@ const MCP_HOST = '127.0.0.1';
 const CHECK_INTERVAL = 1000; // 1秒检查一次
 const MAX_WAIT = 30000; // 最多等待30秒
 
-// 默认 MCP 二进制文件路径（项目目录）
-const DEFAULT_MCP_PATH = path.join(__dirname, 'xiaohongshu-mcp-darwin-arm64');
-// 默认登录二进制文件路径（项目目录）
-const DEFAULT_LOGIN_PATH = path.join(__dirname, 'xiaohongshu-login-darwin-arm64');
+// 平台检测
+const platform = os.platform(); // 'darwin', 'linux', 'win32'
+const arch = os.arch(); // 'arm64', 'x64', 'amd64'
+
+// 根据平台选择二进制文件名
+function getBinaryName(prefix) {
+    // darwin arm64
+    if (platform === 'darwin' && (arch === 'arm64' || arch === 'aarch64')) {
+        return `${prefix}-darwin-arm64`;
+    }
+    // linux x86_64 / amd64
+    if (platform === 'linux' && (arch === 'x64' || arch === 'amd64' || arch === 'x86_64')) {
+        return `${prefix}-linux-amd64`;
+    }
+    // linux arm64
+    if (platform === 'linux' && (arch === 'arm64' || arch === 'aarch64')) {
+        return `${prefix}-linux-arm64`;
+    }
+    // windows x64
+    if (platform === 'win32' && (arch === 'x64' || arch === 'amd64')) {
+        return `${prefix}-windows-amd64.exe`;
+    }
+
+    throw new Error(`不支持的平台: ${platform}-${arch}`);
+}
+
+// 默认路径
+const DEFAULT_MCP_NAME = getBinaryName('xiaohongshu-mcp');
+const DEFAULT_LOGIN_NAME = getBinaryName('xiaohongshu-login');
+const DEFAULT_MCP_PATH = path.join(__dirname, DEFAULT_MCP_NAME);
+const DEFAULT_LOGIN_PATH = path.join(__dirname, DEFAULT_LOGIN_NAME);
+
+// Token 目录（默认当前目录，可通过环境变量覆盖）
+const TOKEN_DIR = process.env.TOKEN_DIR || __dirname;
 
 function checkMcpServerReady() {
     return new Promise((resolve, reject) => {
         const req = http.get(`http://${MCP_HOST}:${MCP_PORT}/mcp`, (res) => {
-            // 只要能连接上就认为就绪
             resolve(true);
         });
 
@@ -69,9 +101,15 @@ async function waitForMcpServer(maxWait = MAX_WAIT) {
 
 async function runLogin(loginPath) {
     console.log('[Login] 正在启动登录流程...');
+    console.log(`[Login] Token 目录: ${TOKEN_DIR}`);
+    console.log('[Login] 请扫描二维码完成登录\n');
 
     const loginProcess = spawn(loginPath, {
         stdio: ['pipe', 'pipe', 'pipe'],
+        env: {
+            ...process.env,
+            TOKEN_DIR: TOKEN_DIR  // 传递 token 目录
+        }
     });
 
     return new Promise((resolve, reject) => {
@@ -89,10 +127,11 @@ async function runLogin(loginPath) {
 
         loginProcess.on('exit', (code) => {
             if (code === 0) {
-                console.log('[Login] 登录成功！\n');
+                console.log('[Login] 登录成功！');
+                console.log(`[Login] Token 已保存至: ${TOKEN_DIR}`);
                 resolve(true);
             } else {
-                console.log(`[Login] 登录退出，退出码: ${code}\n`);
+                console.log(`[Login] 登录退出，退出码: ${code}`);
                 resolve(false);
             }
         });
@@ -100,6 +139,11 @@ async function runLogin(loginPath) {
 }
 
 async function main() {
+    console.log(`[Info] 检测到平台: ${platform}-${arch}`);
+    console.log(`[Info] MCP 二进制: ${DEFAULT_MCP_NAME}`);
+    console.log(`[Info] 登录二进制: ${DEFAULT_LOGIN_NAME}`);
+    console.log(`[Info] Token 目录: ${TOKEN_DIR}\n`);
+
     // 检查是否需要登录
     const doLogin = process.argv.includes('--login');
 
@@ -107,9 +151,9 @@ async function main() {
     const loginPath = process.env.LOGIN_BINARY_PATH || DEFAULT_LOGIN_PATH;
 
     if (doLogin) {
-        if (!require('fs').existsSync(loginPath)) {
+        if (!fs.existsSync(loginPath)) {
             console.error(`[Login] 错误: 找不到登录文件 ${loginPath}`);
-            console.error(`请确保 xiaohongshu-login-darwin-arm64 文件存在，或设置 LOGIN_BINARY_PATH 环境变量`);
+            console.error(`请确保 ${DEFAULT_LOGIN_NAME} 文件存在，或设置 LOGIN_BINARY_PATH 环境变量`);
             process.exit(1);
         }
         await runLogin(loginPath);
@@ -122,10 +166,19 @@ async function main() {
     console.log(`[MCP Server] 正在启动...`);
     console.log(`[MCP Server] 二进制文件: ${mcpPath}`);
 
-    if (!require('fs').existsSync(mcpPath)) {
+    if (!fs.existsSync(mcpPath)) {
         console.error(`[MCP Server] 错误: 找不到二进制文件 ${mcpPath}`);
-        console.error(`请确保 xiaohongshu-mcp-darwin-arm64 文件存在，或设置 MCP_BINARY_PATH 环境变量`);
+        console.error(`请确保 ${DEFAULT_MCP_NAME} 文件存在，或设置 MCP_BINARY_PATH 环境变量`);
         process.exit(1);
+    }
+
+    // 检查 token 是否存在
+    const tokenFiles = ['cookies.json', 'token.json', 'session.json'].filter(f =>
+        fs.existsSync(path.join(TOKEN_DIR, f))
+    );
+    if (tokenFiles.length === 0) {
+        console.warn(`[MCP Server] 警告: Token 目录 ${TOKEN_DIR} 中未找到登录文件`);
+        console.warn('[MCP Server] 请先运行: node mcp_server.js --login');
     }
 
     // 使用本地二进制文件运行 MCP server
@@ -133,7 +186,8 @@ async function main() {
         stdio: ['pipe', 'pipe', 'pipe'],
         env: {
             ...process.env,
-            PORT: MCP_PORT
+            PORT: MCP_PORT,
+            TOKEN_DIR: TOKEN_DIR
         }
     });
 

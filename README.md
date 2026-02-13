@@ -8,6 +8,27 @@
 - 提供简单问答框（优先 AI 问答，失败自动降级规则问答）
 - 支持历史任务列表、单条删除、清空全部历史
 
+## 支持平台
+- **macOS**: `xiaohongshu-mcp-darwin-arm64`
+- **Linux x86_64**: `xiaohongshu-mcp-linux-amd64`
+- **Linux ARM64**: `xiaohongshu-mcp-linux-arm64`
+- **Windows**: `xiaohongshu-mcp-windows-amd64.exe`
+
+二进制文件会自动根据当前平台选择。
+
+## 本地运行
+
+```bash
+cd /path/to/project
+python3 server.py
+```
+
+启动后访问 http://127.0.0.1:8765
+
+## 服务器部署
+
+详见 [DEPLOY.md](DEPLOY.md)
+
 ## 目录
 - `server.py`: Web 服务入口
 - `xhs_mcp_client.py`: MCP HTTP 客户端
@@ -51,16 +72,18 @@ node mcp_server.js --login
 |------|------|--------|
 | `XHS_MCP_URL` | MCP 地址 | `http://127.0.0.1:18060/mcp` |
 | `PORT` | Web 端口 | `8765` |
-| `MCP_BINARY_PATH` | MCP 二进制文件路径 | 项目目录下的 `xiaohongshu-mcp-darwin-arm64` |
-| `LOGIN_BINARY_PATH` | 登录二进制文件路径 | 项目目录下的 `xiaohongshu-login-darwin-arm64` |
-- `AI_PROVIDER`: `openai` 或 `spark`（默认：未配置时根据 key 自动选择）
-- `OPENAI_API_KEY`: OpenAI key（用于 `AI_PROVIDER=openai`）
-- `OPENAI_MODEL`: OpenAI 模型名（默认 `gpt-4.1-mini`）
-- `OPENAI_BASE_URL`: OpenAI API 地址（默认 `https://api.openai.com/v1/responses`）
-- `SPARK_API_PASSWORD`: 讯飞星火 API Password（用于 `AI_PROVIDER=spark`）
-- `SPARK_MODEL`: 星火模型（默认 `4.0Ultra`）
-- `SPARK_BASE_URL`: 星火 OpenAI 兼容地址（默认 `https://spark-api-open.xf-yun.com/v1/chat/completions`）
-- `OPENAI_TIMEOUT_SECONDS`: AI 请求超时秒数（默认 `45`）
+| `MCP_PORT` | MCP 服务端口 | `18060` |
+| `MCP_BINARY_PATH` | MCP 二进制文件路径 | 自动检测 |
+| `LOGIN_BINARY_PATH` | 登录二进制文件路径 | 自动检测 |
+| `TOKEN_DIR` | Token 文件目录 | 项目目录 |
+| `AI_PROVIDER` | AI 提供商 (`openai`/`spark`) | 自动选择 |
+| `OPENAI_API_KEY` | OpenAI API Key | - |
+| `OPENAI_MODEL` | OpenAI 模型 | `gpt-4.1-mini` |
+| `OPENAI_BASE_URL` | OpenAI API 地址 | `https://api.openai.com/v1/responses` |
+| `SPARK_API_PASSWORD` | 讯飞星火 API Password | - |
+| `SPARK_MODEL` | 星火模型 | `4.0Ultra` |
+| `SPARK_BASE_URL` | 星火 API 地址 | `https://spark-api-open.xf-yun.com/v1/chat/completions` |
+| `OPENAI_TIMEOUT_SECONDS` | AI 请求超时（秒） | `45` |
 
 ### 讯飞星火配置示例
 ```bash
