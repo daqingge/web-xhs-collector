@@ -1,11 +1,17 @@
 import json
 import os
 import re
+import signal
+import socket
+import socketserver
+import subprocess
+import sys
+import time
 from collections import Counter, defaultdict
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
 
 from ai_assistant import AIAssistant
@@ -20,6 +26,90 @@ DB_PATH = str(DATA_DIR / "xhs_collector.db")
 
 MCP_URL = os.getenv("XHS_MCP_URL", "http://127.0.0.1:18060/mcp")
 PORT = int(os.getenv("PORT", "8765"))
+MCP_HOST = "127.0.0.1"
+MCP_PORT = 18060
+
+# MCP Server 进程
+_mcp_process: Optional[subprocess.Popen] = None
+
+
+def _check_mcp_available() -> bool:
+    """检查 MCP server 是否可用"""
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.settimeout(2)
+        result = sock.connect_ex((MCP_HOST, MCP_PORT))
+        sock.close()
+        return result == 0
+    except Exception:
+        return False
+
+
+def _wait_for_mcp(timeout: int = 30) -> bool:
+    """等待 MCP server 就绪"""
+    start = time.time()
+    while time.time() - start < timeout:
+        if _check_mcp_available():
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def _start_mcp_server() -> bool:
+    """启动 MCP server，返回是否成功启动（新进程）"""
+    global _mcp_process
+
+    # 检查是否已经运行
+    if _check_mcp_available():
+        print(f"[MCP] 已运行在 {MCP_HOST}:{MCP_PORT}")
+        return True
+
+    # 检查是否有已有进程（可能是手动启动的）
+    print("[MCP] 未检测到运行中的 MCP server")
+
+    # 尝试通过 npx 启动
+    mcp_script = BASE_DIR / "mcp_server.js"
+
+    if not mcp_script.exists():
+        print("[MCP] 错误: 找不到 mcp_server.js")
+        return False
+
+    print("[MCP] 正在启动 xiaohongshu-mcp-server...")
+    try:
+        _mcp_process = subprocess.Popen(
+            [sys.executable, str(mcp_script)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+        )
+        # 等待 MCP server 就绪
+        if _wait_for_mcp():
+            print("[MCP] 启动成功！")
+            return True
+        else:
+            print("[MCP] 警告: 启动超时，但继续运行...")
+            return True  # 仍继续运行，让后续调用处理
+    except FileNotFoundError:
+        print("[MCP] 错误: 找不到 Python 解释器")
+        return False
+    except Exception as exc:
+        print(f"[MCP] 启动失败: {exc}")
+        return False
+
+
+def _stop_mcp_server():
+    """停止 MCP server 进程"""
+    global _mcp_process
+    if _mcp_process is not None:
+        try:
+            _mcp_process.terminate()
+            _mcp_process.wait(timeout=5)
+            print("[MCP] 已停止")
+        except Exception:
+            _mcp_process.kill()
+            print("[MCP] 已强制停止")
+        _mcp_process = None
 
 storage = Storage(DB_PATH)
 ai_assistant = AIAssistant()
@@ -354,10 +444,27 @@ class AppHandler(SimpleHTTPRequestHandler):
         }
 
 
+def _cleanup(signum, frame):
+    """清理函数，退出时停止 MCP server"""
+    _stop_mcp_server()
+    sys.exit(0)
+
+
 def run() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+    # 启动 MCP server
+    if not _start_mcp_server():
+        print("警告: 无法启动 MCP server，采集功能可能不可用")
+
+    # 注册信号处理
+    signal.signal(signal.SIGINT, _cleanup)
+    signal.signal(signal.SIGTERM, _cleanup)
+
+    socketserver.TCPServer.allow_reuse_address = True
     server = ThreadingHTTPServer(("0.0.0.0", PORT), AppHandler)
     print(f"Server running at http://127.0.0.1:{PORT}")
+    print("按 Ctrl+C 停止服务")
     server.serve_forever()
 
 

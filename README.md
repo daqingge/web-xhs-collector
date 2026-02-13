@@ -19,23 +19,40 @@
 - `data/xhs_collector.db`: 采集数据
 
 ## 运行
-1. 确保 `xiaohongshu-mcp` 已经在本机可用（默认地址 `http://127.0.0.1:18060/mcp`）并已登录。
-2. 在项目目录启动：
+
+### 启动服务（自动启动 MCP server）
 
 ```bash
 cd /Users/qinghe/Documents/New\ project/web_xhs_collector
 python3 server.py
 ```
 
-3. 打开浏览器访问：
+启动时：
+1. 自动检查并启动 MCP server（端口 18060）
+2. 等待 MCP server 就绪
+3. 启动 Web 服务（端口 8765）
 
-```text
-http://127.0.0.1:8765
+### 登录（令牌过期时执行）
+
+如果登录令牌过期，需要重新登录：
+
+```bash
+# 方式1：直接运行登录程序
+node mcp_server.js --login
+
+# 或设置环境变量后运行
+export LOGIN_BINARY_PATH=/path/to/xiaohongshu-login-darwin-arm64
+node mcp_server.js --login
 ```
 
-## 环境变量
-- `XHS_MCP_URL`: MCP 地址（默认 `http://127.0.0.1:18060/mcp`）
-- `PORT`: Web 端口（默认 `8765`）
+### 环境变量
+
+| 变量 | 说明 | 默认值 |
+|------|------|--------|
+| `XHS_MCP_URL` | MCP 地址 | `http://127.0.0.1:18060/mcp` |
+| `PORT` | Web 端口 | `8765` |
+| `MCP_BINARY_PATH` | MCP 二进制文件路径 | 项目目录下的 `xiaohongshu-mcp-darwin-arm64` |
+| `LOGIN_BINARY_PATH` | 登录二进制文件路径 | 项目目录下的 `xiaohongshu-login-darwin-arm64` |
 - `AI_PROVIDER`: `openai` 或 `spark`（默认：未配置时根据 key 自动选择）
 - `OPENAI_API_KEY`: OpenAI key（用于 `AI_PROVIDER=openai`）
 - `OPENAI_MODEL`: OpenAI 模型名（默认 `gpt-4.1-mini`）

@@ -1,1 +1,5 @@
-# No external dependencies required.
+# Python 依赖
+# (无外部依赖，全部使用标准库)
+
+# Node.js 依赖 (xiaohongshu-mcp-server)
+# 运行: npm install
